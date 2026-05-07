@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [
-  { name = "Shraj" }
+  { name = "Shrajesh" }
 ]
 keywords = ["ai", "static-analysis", "semantic-checker", "security", "lint"]
 classifiers = [
@@ -39,11 +39,6 @@ dev = [
 
 [project.scripts]
 aicode-verify = "aicode_verify.cli:main"
-
-[project.urls]
-Homepage = "https://github.com/Github-Rajesh/AiCode-Verify"
-Repository = "https://github.com/Github-Rajesh/AiCode-Verify"
-Issues = "https://github.com/Github-Rajesh/AiCode-Verify/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["aicode_verify"]
