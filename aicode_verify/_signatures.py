@@ -50,7 +50,7 @@ def check_signatures(parsed: ParsedCode) -> list[SignatureFinding]:
                             suggestion=(
                                 f"Did you mean '{close}'?"
                                 if close
-                                else f"Valid kwargs: {', '.join(sorted(valid_keyword_params))}"
+                                else _valid_keyword_suggestion(valid_keyword_params)
                             ),
                         )
                     )
@@ -115,3 +115,9 @@ def _placeholder_args(count: int) -> list[object]:
 
 def _placeholder_kwargs(kwargs: dict[str, Any]) -> dict[str, object]:
     return {name: object() for name in kwargs}
+
+
+def _valid_keyword_suggestion(valid_keyword_params: set[str]) -> str:
+    if not valid_keyword_params:
+        return "This callable does not accept keyword arguments"
+    return f"Valid kwargs: {', '.join(sorted(valid_keyword_params))}"
