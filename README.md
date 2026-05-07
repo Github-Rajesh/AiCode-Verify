@@ -47,7 +47,7 @@ Add this to `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
-  - repo: https://github.com/yourname/aicode-verify
+  - repo: https://github.com/Github-Rajesh/AiCode-Verify
     rev: v0.1.0
     hooks:
       - id: aicode-verify
