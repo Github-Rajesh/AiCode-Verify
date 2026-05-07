@@ -1,0 +1,7 @@
+- id: aicode-verify
+  name: AI code semantic check
+  description: Verify imports, direct-call signatures, and security risks in Python code.
+  language: python
+  entry: aicode-verify
+  types: [python]
+  pass_filenames: true

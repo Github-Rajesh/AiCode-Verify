@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aicode-verify"
+version = "0.1.0"
+description = "Semantic checker for AI-generated Python code."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+  { name = "Shraj" }
+]
+keywords = ["ai", "static-analysis", "semantic-checker", "security", "lint"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2",
+  "hatchling>=1.21",
+  "pytest>=8.0",
+  "twine>=5.0",
+]
+
+[project.scripts]
+aicode-verify = "aicode_verify.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["aicode_verify"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
