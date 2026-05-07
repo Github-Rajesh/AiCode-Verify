@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "aicode-verify"
-version = "0.1.0"
+version = "0.2.0"
 description = "Semantic checker for AI-generated Python code."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -27,7 +27,9 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
   "Topic :: Software Development :: Quality Assurance",
 ]
-dependencies = []
+dependencies = [
+  "tomli>=2.0; python_version < '3.11'",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -43,5 +45,22 @@ aicode-verify = "aicode_verify.cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["aicode_verify"]
 
+[tool.hatch.build.targets.sdist]
+include = [
+  "/.github/workflows/*.yml",
+  "/.pre-commit-hooks.yaml",
+  "/aicode_verify",
+  "/tests",
+  "/LICENSE",
+  "/README.md",
+  "/pyproject.toml",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.aicode-verify]
+fail-on = "high"
+format = "text"
+ignore = ["weak-hash"]
+exclude = ["tests/fixtures/**", "migrations/**"]

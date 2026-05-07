@@ -17,7 +17,11 @@ def format_report(findings: list[Finding], source: str = "") -> str:
 
     for finding in findings:
         icon = SEVERITY_ICONS.get(finding.severity, ".")
-        out.append(f"  {icon} [{finding.severity.upper():8}] line {finding.lineno}: {finding.message}")
+        rule = getattr(finding, "rule", "")
+        prefix = f"{rule} " if rule else ""
+        out.append(
+            f"  {icon} {prefix}[{finding.severity.upper():8}] line {finding.lineno}: {finding.message}"
+        )
         suggestion = getattr(finding, "suggestion", "")
         if suggestion:
             out.append(f"             -> {suggestion}")

@@ -14,5 +14,6 @@ Path("x")
 
     assert parsed.imports["pd"][0] == "pandas"
     assert parsed.from_imports["Path"][0] == "pathlib"
+    assert parsed.from_import_symbols["Path"] == "Path"
     assert (5, "pd.read_csv") == parsed.calls[0][:2]
     assert (6, "Path") == parsed.calls[1][:2]

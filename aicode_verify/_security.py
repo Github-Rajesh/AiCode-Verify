@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 import re
 
-from ._models import SecurityFinding
+from ._models import ParsedCode, SecurityFinding
 
 
 SECRET_NAMES = re.compile(r"(password|passwd|secret|api_key|token|auth|credential)", re.IGNORECASE)
@@ -11,18 +11,19 @@ SQL_WORDS = re.compile(r"(SELECT|INSERT|UPDATE|DELETE|DROP)\s", re.IGNORECASE)
 
 
 class SecurityScanner(ast.NodeVisitor):
-    def __init__(self) -> None:
+    def __init__(self, parsed: ParsedCode | None = None) -> None:
         self.findings: list[SecurityFinding] = []
+        self.aliases = _build_aliases(parsed)
 
     def visit_Call(self, node: ast.Call) -> None:
-        name = _node_name(node.func)
+        name = self._normalize_name(_node_name(node.func))
 
         if name in {"eval", "exec", "compile"}:
             self.findings.append(
                 SecurityFinding(
                     lineno=node.lineno,
                     severity="critical",
-                    rule="no-eval",
+                    rule="AV201",
                     message=f"Use of '{name}' is a code injection risk",
                     suggestion="Use ast.literal_eval() for safe expression evaluation",
                 )
@@ -34,7 +35,7 @@ class SecurityScanner(ast.NodeVisitor):
                     SecurityFinding(
                         lineno=node.lineno,
                         severity="high",
-                        rule="no-shell-true",
+                        rule="AV202",
                         message="subprocess with shell=True enables shell injection",
                         suggestion="Pass a list of arguments instead: subprocess.run(['cmd', 'arg'])",
                     )
@@ -45,7 +46,7 @@ class SecurityScanner(ast.NodeVisitor):
                 SecurityFinding(
                     lineno=node.lineno,
                     severity="high",
-                    rule="no-os-shell",
+                    rule="AV202",
                     message=f"{name} passes commands through a shell",
                     suggestion="Use subprocess.run([...], shell=False)",
                 )
@@ -56,7 +57,7 @@ class SecurityScanner(ast.NodeVisitor):
                 SecurityFinding(
                     lineno=node.lineno,
                     severity="critical",
-                    rule="no-pickle-untrusted",
+                    rule="AV205",
                     message="pickle deserialization can execute arbitrary code",
                     suggestion="Use json, msgpack, or protobuf for data serialization",
                 )
@@ -67,7 +68,7 @@ class SecurityScanner(ast.NodeVisitor):
                 SecurityFinding(
                     lineno=node.lineno,
                     severity="medium",
-                    rule="weak-hash",
+                    rule="AV206",
                     message=f"{name}() is cryptographically broken for security use",
                     suggestion="Use hashlib.sha256() or hashlib.sha3_256() instead",
                 )
@@ -95,7 +96,7 @@ class SecurityScanner(ast.NodeVisitor):
                 SecurityFinding(
                     lineno=node.lineno,
                     severity="high",
-                    rule="sql-injection",
+                    rule="AV204",
                     message="SQL query built with f-string; possible injection surface",
                     suggestion="Use parameterized queries",
                 )
@@ -111,15 +112,25 @@ class SecurityScanner(ast.NodeVisitor):
                 SecurityFinding(
                     lineno=lineno,
                     severity="high",
-                    rule="no-hardcoded-secret",
+                    rule="AV203",
                     message=f"Hardcoded secret in variable '{name}'",
                     suggestion="Use environment variables or a secrets manager",
                 )
             )
 
+    def _normalize_name(self, name: str) -> str:
+        parts = name.split(".")
+        if not parts:
+            return name
+        root = parts[0]
+        if root not in self.aliases:
+            return name
+        replacement = self.aliases[root]
+        return ".".join([replacement, *parts[1:]])
 
-def scan_security(source: str) -> list[SecurityFinding]:
-    scanner = SecurityScanner()
+
+def scan_security(source: str, parsed: ParsedCode | None = None) -> list[SecurityFinding]:
+    scanner = SecurityScanner(parsed)
     scanner.visit(ast.parse(source))
     return scanner.findings
 
@@ -144,3 +155,18 @@ def _target_name(target: ast.expr) -> str | None:
     if isinstance(target, ast.Attribute):
         return target.attr
     return None
+
+
+def _build_aliases(parsed: ParsedCode | None) -> dict[str, str]:
+    if parsed is None:
+        return {}
+
+    aliases: dict[str, str] = {}
+    for alias, (module, _lineno) in parsed.imports.items():
+        aliases[alias] = module
+    for alias, (module, _lineno) in parsed.from_imports.items():
+        if module.startswith("."):
+            continue
+        imported_name = parsed.from_import_symbols.get(alias, alias)
+        aliases[alias] = f"{module}.{imported_name}"
+    return aliases

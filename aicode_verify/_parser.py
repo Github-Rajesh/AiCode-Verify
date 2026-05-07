@@ -22,6 +22,7 @@ class CodeParser(ast.NodeVisitor):
         for alias in node.names:
             local_name = alias.asname or alias.name
             self.result.from_imports[local_name] = (module, node.lineno)
+            self.result.from_import_symbols[local_name] = alias.name
         self.generic_visit(node)
 
     def visit_Call(self, node: ast.Call) -> None:
@@ -34,6 +35,14 @@ class CodeParser(ast.NodeVisitor):
     def visit_Attribute(self, node: ast.Attribute) -> None:
         if isinstance(node.value, ast.Name):
             self.result.attr_accesses.append((node.lineno, node.value.id, node.attr))
+        self.generic_visit(node)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self.result.local_functions[node.name] = node
+        self.generic_visit(node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self.result.local_functions[node.name] = node
         self.generic_visit(node)
 
     @staticmethod
